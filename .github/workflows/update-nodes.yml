@@ -1,0 +1,35 @@
+name: Fast Auto Update Nodes
+
+on:
+  schedule:
+    - cron: '0 16 * * *'   # 每 6 小时跑一次
+  workflow_dispatch:          # 手动一键触发
+
+permissions:
+  contents: write
+
+jobs:
+  dedup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10       # 最多跑 10 分钟
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install aiohttp
+
+      - name: Run deduplicator
+        run: python dedup.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add nodes_raw.txt sub_base64.txt
+          git diff --staged --quiet || git commit -m "Auto update [$(date -u +'%Y-%m-%d %H:%M UTC')]"
+          git push
